@@ -2,13 +2,31 @@ import math
 
 def rotate_in_place(matrix):
     n = len(matrix)
-    for r in range(math.ceil(n/2)):
-        for c in range(math.floor(n/2)):
+    m = len(matrix[0])
+    for r in range(n):
+        # check matrix is rectangular
+        assert(len(matrix[r]) == m)
+    diff = n-m
+    # we pad empty rows to allow for rectangular transforms
+    for k in range(-diff):
+        matrix.append([0 for _ in range(m)])
+    for k in range(diff):
+        for r in range(n):
+            matrix[r].append(0)
+    size = max(n,m)
+    for r in range(math.ceil(size/2)):
+        for c in range(math.floor(size/2)):
             temp = matrix[r][c]
-            matrix[r][c] = matrix[n-c-1][r]
-            matrix[n-c-1][r] = matrix[n-r-1][n-c-1]
-            matrix[n-r-1][n-c-1] = matrix[c][n-r-1]
-            matrix[c][n-r-1] = temp
+            matrix[r][c] = matrix[size-c-1][r]
+            matrix[size-c-1][r] = matrix[size-r-1][size-c-1]
+            matrix[size-r-1][size-c-1] = matrix[c][size-r-1]
+            matrix[c][size-r-1] = temp
+    # remove empty rows
+    for k in range(diff):
+        matrix.pop()
+    for k in range(-diff):
+        for r in range(m):
+            matrix[r] = matrix[r][1:] # not ideal, as it is O(n) - better performance would be found by copying into a new structure, or using libs like numpy or pandas
 
 
 
@@ -25,6 +43,29 @@ EXPECTED1 = [
     [15, 11,  7,  3],
     [16, 12,  8,  4]
 ]
+
+MATRIX1 = [
+    [ 1,  2,  3,  4, 17],
+    [ 5,  6,  7,  8, 18],
+    [ 9, 10, 11, 12, 19],
+    [13, 14, 15, 16, 20]
+]
+
+EXPECTED1 = [
+    [13,  9,  5,  1],
+    [14, 10,  6,  2],
+    [15, 11,  7,  3],
+    [16, 12,  8,  4],
+    [20, 19, 18, 17]
+]
+
+# MATRIX1 = [
+#     [13,  9,  5,  1],
+#     [14, 10,  6,  2],
+#     [15, 11,  7,  3],
+#     [16, 12,  8,  4],
+#     [20, 19, 18, 17]
+# ]
 
 MATRIX2 = [
     [ 1,  2,  3,  4,  5,  6,  7],
