@@ -1,4 +1,5 @@
 import math
+from itertools import zip_longest
 
 def rotate_in_place(matrix):
     n = len(matrix)
@@ -22,11 +23,11 @@ def rotate_in_place(matrix):
             matrix[size-r-1][size-c-1] = matrix[c][size-r-1]
             matrix[c][size-r-1] = temp
     # remove empty rows
-    for k in range(diff):
+    for _ in range(diff):
         matrix.pop()
-    for k in range(-diff):
+    if diff < 0:
         for r in range(m):
-            matrix[r] = matrix[r][1:] # not ideal, as it is O(n) - better performance would be found by copying into a new structure, or using libs like numpy or pandas
+            matrix[r] = matrix[r][-diff:]
 
 
 
@@ -91,15 +92,16 @@ EXPECTED4 = [
     [20, 16, 15, 14, 13],
     [19, 12, 11, 10, 9],
     [18, 8, 7, 6, 5],
-    [17, 4, 3, 2, 1]  
+    [17, 4, 3, 2, 1]
 ]
 
 for testcase, expected in ((MATRIX1, EXPECTED1), (MATRIX2, EXPECTED2), (MATRIX3, EXPECTED3), (MATRIX4, EXPECTED4)):
     rotate_in_place(testcase)
     if testcase != expected:
+        print(expected)
         print('Testcase failed. Actual vs. Expected:')
         n = len(expected)
-        for r1, r2 in zip(testcase, expected):
+        for r1, r2 in zip_longest(testcase, expected, fillvalue=''):
             print(f'{str(r1):<{4*n}} {r2}')
         print()
     else:
