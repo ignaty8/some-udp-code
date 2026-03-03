@@ -8,57 +8,74 @@
 #include <unistd.h>
 #include <string.h>
 
+void error(const char *msg);
 class UdpSender {
     public:
         void sendNow(const char* ip, uint port, char* msg, size_t msg_length) {
             //sendto(int, msg, length, int, const struct sockaddr *, socklen_t)
             //int sock = socket(AF_INET, SOCK_DGRAM, 0);
 
-            struct addrinfo hints;
-            memset(&hints, 0, sizeof(hints));
-            hints.ai_family = AF_UNSPEC;    /* Allow IPv4 or IPv6 */
-            hints.ai_socktype = SOCK_DGRAM; /* Datagram socket */
-            hints.ai_flags = AI_PASSIVE;    /* For wildcard IP address */
-            hints.ai_protocol = 0;          /* Any protocol */
-            hints.ai_canonname = NULL;
-            hints.ai_addr = NULL;
-            hints.ai_next = NULL;
+            // struct addrinfo hints;
+            // memset(&hints, 0, sizeof(hints));
+            // hints.ai_family = AF_UNSPEC;    /* Allow IPv4 or IPv6 */
+            // hints.ai_socktype = SOCK_DGRAM; /* Datagram socket */
+            // hints.ai_flags = AI_PASSIVE;    /* For wildcard IP address */
+            // hints.ai_protocol = 0;          /* Any protocol */
+            // hints.ai_canonname = NULL;
+            // hints.ai_addr = NULL;
+            // hints.ai_next = NULL;
 
-            struct addrinfo *ai_result, *ai_rp;
-            int s = getaddrinfo(ip, 0, &hints, &ai_result);
-            if (s != 0) {
-                fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(s));
-                exit(EXIT_FAILURE);
-            }
-            int sfd;
-            for (ai_rp = ai_result; ai_rp != NULL; ai_rp = ai_rp->ai_next) {
-               sfd = socket(ai_rp->ai_family, ai_rp->ai_socktype,
-                            ai_rp->ai_protocol);
-               if (sfd == -1)
-                   continue;
+            // struct addrinfo *ai_result, *ai_rp;
+            // int s = getaddrinfo(ip, 0, &hints, &ai_result);
+            // if (s != 0) {
+            //     fprintf(stderr, "getaddrinfo: %s\n", gai_strerror(s));
+            //     exit(EXIT_FAILURE);
+            // }
+            // int sfd;
+            // for (ai_rp = ai_result; ai_rp != NULL; ai_rp = ai_rp->ai_next) {
+            //    sfd = socket(ai_rp->ai_family, ai_rp->ai_socktype,
+            //                 ai_rp->ai_protocol);
+            //    if (sfd == -1)
+            //        continue;
 
-               if (connect(sfd, ai_rp->ai_addr, ai_rp->ai_addrlen) != -1)
-                   break;                  /* Success */
+            //    if (connect(sfd, ai_rp->ai_addr, ai_rp->ai_addrlen) != -1)
+            //        break;                  /* Success */
 
-               close(sfd);
-            }
-            if (ai_rp == NULL) {               /* No address succeeded */
-               fprintf(stderr, "Could not bind\n");
-               exit(EXIT_FAILURE);
-            }
-            freeaddrinfo(ai_result);
+            //    close(sfd);
+            // }
+            // if (ai_rp == NULL) {               /* No address succeeded */
+            //    fprintf(stderr, "Could not bind\n");
+            //    exit(EXIT_FAILURE);
+            // }
+            // freeaddrinfo(ai_result);
 
-            struct sockaddr_in server;
-            server.sin_family = AF_INET;
-            if (ai_result==0) error("Unknown host");
+            // struct sockaddr_in server;
+            // server.sin_family = AF_INET;
+            // if (ai_result==0) error("Unknown host");
+            // create the socket
+            int s = socket(AF_INET, SOCK_DGRAM, 0); // UDP socket
+            sockaddr_in addrDest;
+            sockaddr_in addrLocal;
+            addrLocal.sin_family = AF_INET;
+            addrLocal.sin_port = htons(9999);
+            addrLocal.sin_addr.s_addr = INADDR_ANY; // zero-init sin_addr to tell it to use all available adapters on the local host
 
-            bcopy((char *)ai_result->h_addr, 
-                    (char *)&server.sin_addr,
-                    hp->h_length);
-            server.sin_port = htons(atoi(argv[2]));
+            // associate this socket with local UDP port 9999
+            auto result = bind(s, (struct sockaddr*)&addrLocal, 0);
 
-            socklen_t addr_length = sizeof(struct sockaddr_in);
-            sendto(sfd, msg, msg_length, 0, (const struct sockaddr *)&server, addr_length);
+            // send "Hello world" from local port 9999 to the host at 1.2.3.4 on its port 8888
+            addrDest.sin_family = AF_INET;
+            addrDest.sin_port = htons(8888);
+            addrDest.sin_addr.s_addr = inet_addr("1.2.3.4");
+            result = sendto(s, msg, strlen(msg)+1, 0, (struct sockaddr*)&addrDest, sizeof(addrDest));
+
+            // bcopy((char *)ai_result->h_addr, 
+            //         (char *)&server.sin_addr,
+            //         hp->h_length);
+            // server.sin_port = htons(atoi(argv[2]));
+
+            //socklen_t addr_length = sizeof(struct sockaddr_in);
+            //result = sendto(sfd, msg, msg_length, 0, (const struct sockaddr *)&server, addr_length);
         }
 };
 
