@@ -21,6 +21,10 @@
     depending on desired behaviour, either pass as pointer or wrap it in `std:ref()` (for cross thread communication) or make a separate
     instance for each thread (no cross-thread communication, can only be used in main to monitor if threads are alive). 
 
+    - all vriables are passed into StartThread as references. this will work in the current architecture. If every thread is launched in main, 
+    then all stack and heap variables are presumably also created in main, and we have direct control over their lifetimes. However, if we call 
+    StartThread in another function or thread, the behaviour can easily become undefined.
+
     - the mechanism for timeout and exit based on the `running` flag is implemented naively - this is not a problem 
     if Process() only does short or non-blocking operations. If Process() does long blocking operations in the future,
     the program may hang. Again, depending on context it may be intended behaviour or a bug. If the threads are meant to send TCP packets for example,
@@ -29,11 +33,11 @@
 
     Nitpicks:
     - #include <memory> is not used directly and doesn't need ot be here
+    - argc and argv are not used, we can just have an int main() with no args
 */
 
 #include <chrono>
 #include <atomic>
-//#include <memory>
 #include <thread>
 #include <functional>
 #include <iostream>
@@ -43,11 +47,11 @@ using namespace std::chrono_literals;
 void StartThread(
     std::thread& thread,
     std::atomic<bool>& running,
-    const std::function<bool(void)>& Process,
-    const std::chrono::seconds timeout)
+    std::function<bool(void)> Process,
+    std::chrono::seconds timeout)
 {
     thread = std::thread(
-        [&] ()
+        [&running, Process = std::move(Process), timeout] ()
         {
             auto start = std::chrono::high_resolution_clock::now();
             while(running)
@@ -67,10 +71,12 @@ void StartThread(
 
 int main(int argc, char **argv)
 {
+    (void)argc;
+    (void)argv;
     std::atomic<bool> my_running;
     my_running = true;
     std::thread my_thread1, my_thread2;
-    int loop_counter1 = 0, loop_counter2 = 0;
+    std::atomic<int> loop_counter1{0}, loop_counter2{0};
 
     // start actions in seprate threads and wait of them
 
@@ -107,5 +113,5 @@ int main(int argc, char **argv)
     my_thread2.join();
 
     // print execlution loop counters
-    std::cout << "C1: " << loop_counter1 << " C2: " << loop_counter2 << std::endl;
+    std::cout << "C1: " << loop_counter1.load() << " C2: " << loop_counter2.load() << std::endl;
 }
