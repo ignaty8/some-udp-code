@@ -1,3 +1,5 @@
+#include <cerrno>
+#include <iostream>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <netinet/in.h>
@@ -55,19 +57,21 @@ class UdpSender {
             // create the socket
             int s = socket(AF_INET, SOCK_DGRAM, 0); // UDP socket
             sockaddr_in addrDest;
-            sockaddr_in addrLocal;
-            addrLocal.sin_family = AF_INET;
-            addrLocal.sin_port = htons(9999);
-            addrLocal.sin_addr.s_addr = INADDR_ANY; // zero-init sin_addr to tell it to use all available adapters on the local host
+            // sockaddr_in addrLocal;
+            // addrLocal.sin_family = AF_INET;
+            // addrLocal.sin_port = htons(9999);
+            // addrLocal.sin_addr.s_addr = INADDR_ANY; // zero-init sin_addr to tell it to use all available adapters on the local host
 
-            // associate this socket with local UDP port 9999
-            auto result = bind(s, (struct sockaddr*)&addrLocal, 0);
-
+            // // associate this socket with local UDP port 9999
+            // auto result = bind(s, (struct sockaddr*)&addrLocal, 0);
+            // std::cout << "Bind status: " << result << std::endl;
             // send "Hello world" from local port 9999 to the host at 1.2.3.4 on its port 8888
             addrDest.sin_family = AF_INET;
-            addrDest.sin_port = htons(8888);
-            addrDest.sin_addr.s_addr = inet_addr("1.2.3.4");
-            result = sendto(s, msg, strlen(msg)+1, 0, (struct sockaddr*)&addrDest, sizeof(addrDest));
+            addrDest.sin_port = htons(port);
+            addrDest.sin_addr.s_addr = inet_addr(ip);
+            //inet_aton(ip, &addrDest.sin_addr);
+            auto result = sendto(s, msg, msg_length, 0, (struct sockaddr*)&addrDest, sizeof(addrDest));
+            std::cout << "SendTo status: " << result << std::endl;
 
             // bcopy((char *)ai_result->h_addr, 
             //         (char *)&server.sin_addr,
@@ -81,8 +85,9 @@ class UdpSender {
 
 int main() {
     UdpSender sender;     // Create an object of MyClass
-    char msg[] = {1};
-    sender.sendNow("127.0.0.1", 22, msg, 1);
+    char msg[] = {"this\00 is a message too"};
+    sender.sendNow("127.0.0.1", 2026, msg, 10);
+    sender.sendNow("192.168.194.53", 2026, "this is something else", 10);
 }
 
 void error(const char *msg)
