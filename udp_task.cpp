@@ -10,10 +10,18 @@
 #include <unistd.h>
 #include <string.h>
 
+#include <chrono>
+#include <atomic>
+#include <thread>
+#include <functional>
+
+using namespace std::chrono_literals;
+
 void error(const char *msg);
+
 class UdpSender {
     public:
-        void sendNow(const char* ip, uint port, char* msg, size_t msg_length) {
+        ssize_t sendNow(const char* ip, uint port, const char* msg, size_t msg_length) {
             //sendto(int, msg, length, int, const struct sockaddr *, socklen_t)
             //int sock = socket(AF_INET, SOCK_DGRAM, 0);
 
@@ -80,6 +88,16 @@ class UdpSender {
 
             //socklen_t addr_length = sizeof(struct sockaddr_in);
             //result = sendto(sfd, msg, msg_length, 0, (const struct sockaddr *)&server, addr_length);
+            return result;
+        }
+
+        void sendDelayed(const char* ip, uint port, const char* msg, size_t msg_length, char delay, std::thread& thread) {
+            thread = std::thread(
+            [=] ()
+            {
+                std::this_thread::sleep_for(std::chrono::seconds(delay));
+                return sendNow(ip, port, msg, msg_length);
+            });
         }
 };
 
@@ -87,7 +105,10 @@ int main() {
     UdpSender sender;     // Create an object of MyClass
     char msg[] = {"this\00 is a message too"};
     sender.sendNow("127.0.0.1", 2026, msg, 10);
-    sender.sendNow("192.168.194.53", 2026, "this is something else", 10);
+    sender.sendNow("192.168.194.53", 2026, msg, 11);
+    std::thread thread1;
+    sender.sendDelayed("127.0.0.1", 2026, msg, 15, 2, thread1);
+    thread1.join();
 }
 
 void error(const char *msg)
@@ -96,39 +117,39 @@ void error(const char *msg)
     exit(0);
 }
 
-int twain(int argc, char *argv[])
-{
-   int sock, n;
-   unsigned int length;
-   struct sockaddr_in server, from;
-   struct hostent *hp;
-   char buffer[256];
+// int twain(int argc, char *argv[])
+// {
+//    int sock, n;
+//    unsigned int length;
+//    struct sockaddr_in server, from;
+//    struct hostent *hp;
+//    char buffer[256];
    
-   if (argc != 3) { printf("Usage: server port\n");
-                    exit(1);
-   }
-   sock= socket(AF_INET, SOCK_DGRAM, 0);
-   if (sock < 0) error("socket");
+//    if (argc != 3) { printf("Usage: server port\n");
+//                     exit(1);
+//    }
+//    sock= socket(AF_INET, SOCK_DGRAM, 0);
+//    if (sock < 0) error("socket");
 
-   server.sin_family = AF_INET;
-   hp = gethostbyname(argv[1]);
-   if (hp==0) error("Unknown host");
+//    server.sin_family = AF_INET;
+//    hp = gethostbyname(argv[1]);
+//    if (hp==0) error("Unknown host");
 
-   bcopy((char *)hp->h_addr, 
-        (char *)&server.sin_addr,
-         hp->h_length);
-   server.sin_port = htons(atoi(argv[2]));
-   length=sizeof(struct sockaddr_in);
-   printf("Please enter the message: ");
-   bzero(buffer,256);
-   fgets(buffer,255,stdin);
-   n=sendto(sock,buffer,
-            strlen(buffer),0,(const struct sockaddr *)&server,length);
-   if (n < 0) error("Sendto");
-   n = recvfrom(sock,buffer,256,0,(struct sockaddr *)&from, &length);
-   if (n < 0) error("recvfrom");
-   write(1,"Got an ack: ",12);
-   write(1,buffer,n);
-   close(sock);
-   return 0;
-}
+//    bcopy((char *)hp->h_addr, 
+//         (char *)&server.sin_addr,
+//          hp->h_length);
+//    server.sin_port = htons(atoi(argv[2]));
+//    length=sizeof(struct sockaddr_in);
+//    printf("Please enter the message: ");
+//    bzero(buffer,256);
+//    fgets(buffer,255,stdin);
+//    n=sendto(sock,buffer,
+//             strlen(buffer),0,(const struct sockaddr *)&server,length);
+//    if (n < 0) error("Sendto");
+//    n = recvfrom(sock,buffer,256,0,(struct sockaddr *)&from, &length);
+//    if (n < 0) error("recvfrom");
+//    write(1,"Got an ack: ",12);
+//    write(1,buffer,n);
+//    close(sock);
+//    return 0;
+// }
