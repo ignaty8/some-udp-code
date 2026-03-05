@@ -66,7 +66,8 @@ void StartThread(
                     break;
                 }
             }
-        });
+        }
+    );
 }
 
 int main(int argc, char **argv)
@@ -90,7 +91,8 @@ int main(int argc, char **argv)
             loop_counter1++;
             return false;
         },
-        10s); // loop timeout
+        10s // loop timeout
+    ); 
 
     StartThread(
         my_thread2,
@@ -106,7 +108,8 @@ int main(int argc, char **argv)
             }
             return true;
         },
-        10s); // loop timeout
+        10s // loop timeout
+    ); 
 
 
     my_thread1.join();
